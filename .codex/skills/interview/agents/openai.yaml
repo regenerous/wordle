@@ -1,0 +1,4 @@
+interface:
+  display_name: "Interview"
+  short_description: "Start or resume the product interview"
+  default_prompt: "Use $interview to conduct or resume the product interview."
