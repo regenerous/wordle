@@ -2,8 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#07091f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Wordle</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -14,68 +17,52 @@
     </div>
     <main class="phone-stage" aria-live="polite">
       <header class="topbar">
-        <div>
-          <p class="eyebrow">Family Game Night</p>
-          <h1>Wordle</h1>
+        <h1>Wordle</h1>
+        <div class="top-actions">
+          <button id="newRoundButton" class="header-new-round hidden" type="button" aria-label="Start a new secret word">
+            <span class="refresh-icon" aria-hidden="true">↻</span>
+            <span>New Word</span>
+          </button>
+          <button id="muteButton" class="icon-button" type="button" aria-pressed="false" aria-label="Mute sound effects">
+            <span id="muteIcon">🔊</span>
+          </button>
         </div>
-        <button id="muteButton" class="icon-button" type="button" aria-pressed="false" aria-label="Mute sound effects">
-          <span id="muteIcon">🔊</span>
-        </button>
       </header>
 
       <section id="setupScreen" class="panel setup-panel">
-        <div class="vault-orb" aria-hidden="true">
-          <div class="vault-ring"></div>
-          <div class="vault-core">LOCK</div>
-        </div>
-        <p class="label-chip">Step 1 · Setter only</p>
         <h2>Enter the secret 5-letter word</h2>
-        <p class="helper-copy">One family member sets a valid word, locks it away, then passes the phone. The answer stays hidden until the team wins or runs out of guesses.</p>
 
         <form id="secretForm" class="secret-form" autocomplete="off">
-          <label for="secretInput">Secret word</label>
+          <label id="secretInputLabel">Secret word</label>
           <div class="secret-input-row">
-            <input id="secretInput" name="secretInput" type="password" inputmode="text" maxlength="5" autocapitalize="characters" spellcheck="false" placeholder="•••••" aria-describedby="setupMessage" />
-            <button id="peekButton" class="peek-button" type="button" aria-pressed="false">Peek</button>
+            <div class="secret-display-shell">
+              <output id="secretInput" class="secret-display" role="textbox" aria-readonly="true" aria-label="Secret word is empty" aria-describedby="setupMessage" data-placeholder="•••••"></output>
+              <button id="secretBackspaceButton" class="inline-backspace" type="button" aria-label="Backspace secret word" disabled><span aria-hidden="true">⌫</span></button>
+            </div>
+            <button id="peekButton" class="peek-button" type="button" aria-pressed="false" disabled>Peek</button>
           </div>
-          <button class="primary-action" type="submit">Lock Word & Start</button>
+          <div id="secretKeyboard" class="keyboard secret-keyboard" aria-label="Secret word on-screen keyboard"></div>
+          <button id="submitSecret" class="primary-action" type="submit" disabled>Lock Word & Start</button>
         </form>
         <p id="setupMessage" class="message" role="status">Use a real five-letter English word.</p>
       </section>
 
       <section id="gameScreen" class="panel game-panel hidden">
-        <div class="score-strip">
-          <div>
-            <p class="mini-label">Vault status</p>
-            <strong>SECRET WORD LOCKED</strong>
-          </div>
-          <div class="attempt-pill"><span id="attemptText">Guess 1 of 6</span></div>
-        </div>
-
-        <div class="team-card">
-          <span class="live-dot"></span>
-          <div>
-            <p class="mini-label">Family mission</p>
-            <h2>Work together. Crack the vault.</h2>
-          </div>
-        </div>
-
         <div id="board" class="board" role="grid" aria-label="Wordle guessing board"></div>
 
-        <form id="guessForm" class="guess-form" autocomplete="off">
-          <label for="guessInput">Guess a 5-letter word</label>
+        <form id="guessForm" class="guess-form" autocomplete="off" aria-label="Submit a five-letter guess">
           <div class="guess-row">
-            <input id="guessInput" name="guessInput" type="text" inputmode="none" readonly aria-readonly="true" maxlength="5" autocapitalize="characters" spellcheck="false" placeholder="GUESS" aria-describedby="gameMessage" />
-            <button id="submitGuess" type="submit">Guess</button>
+            <div class="guess-display-shell">
+              <output id="guessInput" class="guess-display" role="textbox" aria-readonly="true" aria-label="Current guess is empty" aria-describedby="gameMessage" data-placeholder="GUESS"></output>
+              <button id="backspaceButton" class="inline-backspace" type="button" aria-label="Backspace" disabled><span aria-hidden="true">⌫</span></button>
+            </div>
+            <button id="submitGuess" type="submit" disabled>Enter</button>
           </div>
         </form>
 
         <div id="keyboard" class="keyboard" aria-label="On-screen keyboard"></div>
-        <p id="gameMessage" class="message game-message" role="status">Make your first guess. The secret word cannot be revealed early.</p>
+        <p id="gameMessage" class="game-message sr-only" role="status">Make your first guess.</p>
 
-        <div id="endActions" class="end-actions hidden">
-          <button id="newRoundButton" class="secondary-action" type="button">New Secret Word</button>
-        </div>
       </section>
     </main>
     <div id="toast" class="toast hidden" role="status"></div>

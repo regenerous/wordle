@@ -67,18 +67,20 @@
     gameScreen: document.getElementById('gameScreen'),
     secretForm: document.getElementById('secretForm'),
     secretInput: document.getElementById('secretInput'),
+    secretBackspaceButton: document.getElementById('secretBackspaceButton'),
+    secretKeyboard: document.getElementById('secretKeyboard'),
+    submitSecret: document.getElementById('submitSecret'),
     peekButton: document.getElementById('peekButton'),
     setupMessage: document.getElementById('setupMessage'),
     board: document.getElementById('board'),
     guessForm: document.getElementById('guessForm'),
     guessInput: document.getElementById('guessInput'),
+    backspaceButton: document.getElementById('backspaceButton'),
     submitGuess: document.getElementById('submitGuess'),
     keyboard: document.getElementById('keyboard'),
     gameMessage: document.getElementById('gameMessage'),
-    attemptText: document.getElementById('attemptText'),
     muteButton: document.getElementById('muteButton'),
     muteIcon: document.getElementById('muteIcon'),
-    endActions: document.getElementById('endActions'),
     newRoundButton: document.getElementById('newRoundButton'),
     toast: document.getElementById('toast'),
     confetti: document.getElementById('confetti'),
@@ -86,9 +88,12 @@
 
   const state = {
     secret: '',
+    secretDraft: '',
+    secretVisible: false,
     guesses: [],
     current: '',
     gameOver: false,
+    isSubmitting: false,
     muted: localStorage.getItem('wordleMuted') === 'true',
     keyStatuses: {},
     audioContext: null,
@@ -96,6 +101,7 @@
 
   function setMessage(element, text, kind = '') {
     element.textContent = text;
+    if (element === els.gameMessage) return;
     element.className = `message ${kind}`.trim();
   }
 
@@ -104,6 +110,11 @@
     els.toast.classList.remove('hidden');
     clearTimeout(showToast.timer);
     showToast.timer = setTimeout(() => els.toast.classList.add('hidden'), 1900);
+  }
+
+  function hideToast() {
+    clearTimeout(showToast.timer);
+    els.toast.classList.add('hidden');
   }
 
   function initAudio() {
@@ -175,29 +186,31 @@
     }
   }
 
-  function buildKeyboard() {
-    els.keyboard.innerHTML = '';
-    KEY_ROWS.forEach((letters, rowIndex) => {
+  function buildKeyboard(container, onLetter) {
+    container.innerHTML = '';
+    KEY_ROWS.forEach(letters => {
       const row = document.createElement('div');
       row.className = 'key-row';
-      if (rowIndex === 2) row.appendChild(makeKey('ENTER', 'wide'));
-      [...letters].forEach(letter => row.appendChild(makeKey(letter)));
-      if (rowIndex === 2) row.appendChild(makeKey('⌫', 'wide'));
-      els.keyboard.appendChild(row);
+      [...letters].forEach(letter => row.appendChild(makeKey(letter, onLetter)));
+      container.appendChild(row);
     });
   }
 
-  function makeKey(label, extra = '') {
+  function makeKey(label, onLetter) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = `key ${extra}`.trim();
+    button.className = 'key';
     button.textContent = label;
     button.dataset.key = label;
-    button.setAttribute('aria-label', label === '⌫' ? 'Backspace' : label === 'ENTER' ? 'Submit guess' : `Letter ${label}`);
-    button.addEventListener('click', () => {
-      if (label === 'ENTER') submitGuess();
-      else if (label === '⌫') setCurrent(state.current.slice(0, -1));
-      else addLetter(label);
+    button.setAttribute('aria-label', `Letter ${label}`);
+    button.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      onLetter(label);
+    });
+    button.addEventListener('click', event => {
+      // Keyboard and assistive-technology activation does not have a pointer
+      // click count, so keep that path without duplicating pointer presses.
+      if (event.detail === 0) onLetter(label);
     });
     return button;
   }
@@ -217,19 +230,58 @@
         }
       });
     }
-    els.guessInput.value = state.current;
+    els.guessInput.textContent = state.current;
+    els.guessInput.setAttribute('aria-label', state.current ? `Current guess: ${state.current}` : 'Current guess is empty');
+    syncSubmitButton();
+  }
+
+  function syncSubmitButton() {
+    const disabled = state.gameOver || state.isSubmitting || state.current.length !== WORD_LENGTH;
+    els.submitGuess.disabled = disabled;
+    els.backspaceButton.disabled = state.gameOver || state.isSubmitting || state.current.length === 0;
+  }
+
+  function renderSecretDraft() {
+    els.secretInput.textContent = state.secretVisible ? state.secretDraft : '•'.repeat(state.secretDraft.length);
+    els.secretInput.setAttribute('aria-label', state.secretDraft ? `Secret word: ${state.secretDraft.length} letters entered` : 'Secret word is empty');
+    els.secretBackspaceButton.disabled = state.secretDraft.length === 0;
+    els.peekButton.disabled = state.secretDraft.length === 0;
+    els.submitSecret.disabled = state.secretDraft.length !== WORD_LENGTH;
+    els.peekButton.textContent = state.secretVisible ? 'Hide' : 'Peek';
+    els.peekButton.setAttribute('aria-pressed', String(state.secretVisible));
+  }
+
+  function setSecretDraft(value) {
+    state.secretDraft = normalizeWord(value).slice(0, WORD_LENGTH);
+    if (!state.secretDraft) state.secretVisible = false;
+    renderSecretDraft();
+    setMessage(els.setupMessage, 'Use a real five-letter English word.');
+  }
+
+  function addSecretLetter(letter) {
+    if (state.secretDraft.length >= WORD_LENGTH) return;
+    setSecretDraft(state.secretDraft + letter);
+    scheduleTapSound();
+  }
+
+  function scheduleTapSound() {
+    if (scheduleTapSound.frame) return;
+    scheduleTapSound.frame = requestAnimationFrame(() => {
+      scheduleTapSound.frame = null;
+      playSound('tap');
+    });
   }
 
   function setCurrent(value) {
-    if (state.gameOver) return;
+    if (state.gameOver || state.isSubmitting) return;
     state.current = normalizeWord(value).slice(0, WORD_LENGTH);
     updateBoardTyping();
   }
 
   function addLetter(letter) {
-    if (state.current.length >= WORD_LENGTH || state.gameOver) return;
+    if (state.current.length >= WORD_LENGTH || state.gameOver || state.isSubmitting) return;
     setCurrent(state.current + letter);
-    playSound('tap');
+    scheduleTapSound();
   }
 
   function updateKeyboard() {
@@ -245,11 +297,6 @@
     if (!existing || STATUS_RANK[status] > STATUS_RANK[existing]) state.keyStatuses[letter] = status;
   }
 
-  function updateAttemptText() {
-    const next = Math.min(state.guesses.length + 1, MAX_GUESSES);
-    els.attemptText.textContent = state.gameOver ? 'Round complete' : `Guess ${next} of ${MAX_GUESSES}`;
-  }
-
   async function revealRow(rowIndex, statuses) {
     const tiles = getTiles(rowIndex);
     for (let i = 0; i < WORD_LENGTH; i++) {
@@ -261,8 +308,8 @@
   }
 
   async function submitGuess() {
-    if (state.gameOver) return;
-    const guess = normalizeWord(state.current || els.guessInput.value);
+    if (state.gameOver || state.isSubmitting) return;
+    const guess = normalizeWord(state.current);
     if (guess.length !== WORD_LENGTH) {
       setMessage(els.gameMessage, 'The vault needs exactly 5 letters.', 'error');
       showToast('Enter 5 letters');
@@ -275,13 +322,23 @@
       playSound('error');
       return;
     }
+    if (state.guesses.some(previous => previous.word === guess)) {
+      setCurrent('');
+      setMessage(els.gameMessage, 'You already guessed that word. Try a different one.', 'error');
+      showToast('Already guessed');
+      playSound('error');
+      return;
+    }
 
-    els.submitGuess.disabled = true;
-    els.guessInput.disabled = true;
+    hideToast();
+    state.isSubmitting = true;
+    syncSubmitButton();
     const rowIndex = state.guesses.length;
     const statuses = scoreGuess(state.secret, guess);
     state.guesses.push({ word: guess, statuses });
     state.current = '';
+    els.guessInput.textContent = '';
+    els.guessInput.setAttribute('aria-label', 'Current guess is empty');
     getTiles(rowIndex).forEach((tile, i) => { tile.textContent = guess[i]; tile.classList.add('filled'); });
     await revealRow(rowIndex, statuses);
 
@@ -292,50 +349,43 @@
       state.gameOver = true;
       els.gameScreen.classList.add('round-over');
       setMessage(els.gameMessage, `Vault cracked! The secret word was ${state.secret}.`, 'success');
-      showToast('🎉 Vault cracked!');
       playSound('win');
       launchConfetti();
-      els.endActions.classList.remove('hidden');
     } else if (state.guesses.length >= MAX_GUESSES) {
       state.gameOver = true;
       els.gameScreen.classList.add('round-over');
       setMessage(els.gameMessage, `Out of guesses. The secret word was ${state.secret}.`, 'error');
       showToast('The vault opens...');
       playSound('lose');
-      els.endActions.classList.remove('hidden');
     } else {
       setMessage(els.gameMessage, 'Good intel. Talk it out and make the next guess.');
-      els.guessInput.disabled = false;
-      els.submitGuess.disabled = false;
-      els.guessInput.blur();
     }
-    updateAttemptText();
+    state.isSubmitting = false;
+    syncSubmitButton();
   }
 
   function lockSecret(word) {
+    hideToast();
     state.secret = normalizeWord(word);
+    state.secretDraft = '';
+    state.secretVisible = false;
     state.guesses = [];
     state.current = '';
     state.keyStatuses = {};
     state.gameOver = false;
-    els.guessInput.value = '';
+    state.isSubmitting = false;
+    els.guessInput.textContent = '';
+    els.guessInput.setAttribute('aria-label', 'Current guess is empty');
     buildBoard();
     updateKeyboard();
-    updateAttemptText();
-    setMessage(els.gameMessage, 'Make your first guess. The secret word cannot be revealed early.');
-    els.endActions.classList.add('hidden');
-    els.guessInput.disabled = false;
-    els.submitGuess.disabled = false;
+    setMessage(els.gameMessage, 'Make your first guess.');
+    els.newRoundButton.classList.remove('hidden');
+    syncSubmitButton();
     els.setupScreen.classList.add('hidden');
     els.gameScreen.classList.remove('hidden');
     els.gameScreen.classList.remove('round-over');
-    els.secretInput.value = '';
-    els.secretInput.type = 'password';
-    els.peekButton.textContent = 'Peek';
-    els.peekButton.setAttribute('aria-pressed', 'false');
-    showToast('Secret word locked. Pass the phone!');
+    renderSecretDraft();
     playSound('lock');
-    setTimeout(() => els.guessInput.blur(), 120);
   }
 
   function launchConfetti() {
@@ -354,20 +404,27 @@
   }
 
   function resetToSetup() {
+    hideToast();
     state.secret = '';
+    state.secretDraft = '';
+    state.secretVisible = false;
     state.current = '';
     state.guesses = [];
     state.gameOver = false;
+    state.isSubmitting = false;
     state.keyStatuses = {};
     els.gameScreen.classList.add('hidden');
     els.gameScreen.classList.remove('round-over');
+    els.newRoundButton.classList.add('hidden');
     els.setupScreen.classList.remove('hidden');
     setMessage(els.setupMessage, 'Use a real five-letter English word.');
-    els.secretInput.focus();
+    renderSecretDraft();
   }
 
   function wireEvents() {
     document.addEventListener('pointerdown', initAudio, { once: true });
+    document.addEventListener('dblclick', event => event.preventDefault(), { passive: false });
+    document.addEventListener('gesturestart', event => event.preventDefault(), { passive: false });
     els.muteButton.addEventListener('click', () => {
       state.muted = !state.muted;
       localStorage.setItem('wordleMuted', String(state.muted));
@@ -376,21 +433,15 @@
     });
 
     els.peekButton.addEventListener('click', () => {
-      const visible = els.secretInput.type === 'text';
-      els.secretInput.type = visible ? 'password' : 'text';
-      els.peekButton.textContent = visible ? 'Peek' : 'Hide';
-      els.peekButton.setAttribute('aria-pressed', String(!visible));
-      els.secretInput.focus();
+      state.secretVisible = !state.secretVisible;
+      renderSecretDraft();
     });
 
-    els.secretInput.addEventListener('input', () => {
-      els.secretInput.value = normalizeWord(els.secretInput.value).slice(0, WORD_LENGTH);
-      setMessage(els.setupMessage, 'Use a real five-letter English word.');
-    });
+    els.secretBackspaceButton.addEventListener('click', () => setSecretDraft(state.secretDraft.slice(0, -1)));
 
     els.secretForm.addEventListener('submit', event => {
       event.preventDefault();
-      const word = normalizeWord(els.secretInput.value);
+      const word = normalizeWord(state.secretDraft);
       if (word.length !== WORD_LENGTH) {
         setMessage(els.setupMessage, 'The secret word must be exactly 5 letters.', 'error');
         playSound('error');
@@ -404,33 +455,46 @@
       lockSecret(word);
     });
 
-    els.guessInput.addEventListener('focus', () => els.guessInput.blur());
-    els.guessInput.addEventListener('pointerdown', event => {
-      event.preventDefault();
-      els.guessInput.blur();
-    });
-    els.guessInput.addEventListener('input', () => {
-      // The guessing field is display-only on touch devices so iOS never opens
-      // the native keyboard. Guesses are entered through the app keyboard.
-      els.guessInput.value = state.current;
-    });
     els.guessForm.addEventListener('submit', event => {
       event.preventDefault();
       submitGuess();
     });
-    els.newRoundButton.addEventListener('click', resetToSetup);
+    els.backspaceButton.addEventListener('click', () => setCurrent(state.current.slice(0, -1)));
+    els.newRoundButton.addEventListener('click', () => {
+      if (!state.gameOver && !window.confirm('Start a new game? The current round will be lost.')) return;
+      resetToSetup();
+    });
 
     document.addEventListener('keydown', event => {
       if (els.setupScreen.classList.contains('hidden') && !state.gameOver) {
-        if (/^[a-z]$/i.test(event.key)) addLetter(event.key);
-        else if (event.key === 'Backspace') setCurrent(state.current.slice(0, -1));
-        else if (event.key === 'Enter') submitGuess();
+        if (/^[a-z]$/i.test(event.key)) {
+          addLetter(event.key);
+        } else if (event.key === 'Backspace') {
+          event.preventDefault();
+          setCurrent(state.current.slice(0, -1));
+        } else if (event.key === 'Enter' && !els.submitGuess.disabled) {
+          event.preventDefault();
+          submitGuess();
+        }
+      } else if (!els.setupScreen.classList.contains('hidden')) {
+        if (/^[a-z]$/i.test(event.key)) {
+          addSecretLetter(event.key);
+        } else if (event.key === 'Backspace') {
+          event.preventDefault();
+          setSecretDraft(state.secretDraft.slice(0, -1));
+        } else if (event.key === 'Enter' && !els.submitSecret.disabled) {
+          event.preventDefault();
+          els.secretForm.requestSubmit();
+        }
       }
     });
   }
 
   buildBoard();
-  buildKeyboard();
+  buildKeyboard(els.keyboard, addLetter);
+  buildKeyboard(els.secretKeyboard, addSecretLetter);
+  renderSecretDraft();
+  syncSubmitButton();
   syncMuteButton();
   wireEvents();
   loadWordList();
