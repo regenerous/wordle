@@ -1,0 +1,4 @@
+interface:
+  display_name: "Plan"
+  short_description: "Create the PRD, architecture, and task board"
+  default_prompt: "Use $plan to turn the product interview into an approval-gated implementation plan."

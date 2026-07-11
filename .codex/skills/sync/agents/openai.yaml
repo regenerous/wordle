@@ -1,0 +1,4 @@
+interface:
+  display_name: "Sync"
+  short_description: "Update master after merged pull requests"
+  default_prompt: "Use $sync after merging pull requests to update master and report project status."

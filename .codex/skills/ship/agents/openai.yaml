@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ship"
+  short_description: "Turn approved tasks into pull requests"
+  default_prompt: "Use $ship to turn the approved task or tasks into pull requests."

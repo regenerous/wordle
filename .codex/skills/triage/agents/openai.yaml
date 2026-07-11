@@ -1,0 +1,4 @@
+interface:
+  display_name: "Triage"
+  short_description: "Investigate and triage open GitHub issues"
+  default_prompt: "Use $triage to investigate one issue or all open unlabeled issues."
