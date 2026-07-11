@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wordle Local Deployment Guide</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg:#07091f; --panel:#101638; --panel2:#161d4d; --text:#f7fbff; --muted:#a8b5d6;
+      --cyan:#38dcff; --pink:#ff49d7; --gold:#ffcc4d; --green:#39f79b; --danger:#ff5c80;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin:0;
+      font-family: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 18% 0%, rgba(255,73,215,.32), transparent 28rem),
+        radial-gradient(circle at 82% 8%, rgba(56,220,255,.28), transparent 28rem),
+        linear-gradient(180deg, #07091f, #050617 60%, #03030e);
+      color:var(--text);
+      line-height:1.55;
+    }
+    .wrap { width:min(1040px, calc(100% - 28px)); margin:0 auto; padding:42px 0 70px; }
+    header, section, .os-panel {
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:30px;
+      background:linear-gradient(135deg, rgba(255,255,255,.1), rgba(255,255,255,.04));
+      box-shadow:0 26px 80px rgba(0,0,0,.35);
+    }
+    header { padding:32px; overflow:hidden; position:relative; }
+    header::after { content:""; position:absolute; inset:-80px -90px auto auto; width:260px; aspect-ratio:1; border-radius:999px; background:radial-gradient(circle, rgba(56,220,255,.28), transparent 68%); }
+    .eyebrow { color:var(--cyan); text-transform:uppercase; letter-spacing:.16em; font-weight:900; font-size:.78rem; margin:0 0 8px; }
+    h1 { font-size:clamp(2.25rem, 7vw, 4.8rem); line-height:.92; margin:0; letter-spacing:-.06em; text-shadow:0 0 30px rgba(56,220,255,.35); }
+    .lede { max-width:70ch; color:var(--muted); font-size:1.08rem; margin:18px 0 0; }
+    .grid { display:grid; grid-template-columns: repeat(3, 1fr); gap:14px; margin:20px 0 0; }
+    .stat { border:1px solid rgba(255,255,255,.1); border-radius:18px; background:rgba(255,255,255,.06); padding:14px; }
+    .stat strong { display:block; font-size:1.1rem; }
+    section { margin-top:24px; padding:26px; background:rgba(16,22,56,.78); }
+    h2 { margin:0 0 14px; font-size:1.6rem; letter-spacing:-.03em; }
+    h3 { margin:0 0 10px; font-size:1.25rem; }
+    ol, ul { padding-left:1.35rem; }
+    li { margin:10px 0; }
+    code { color:#e8fbff; background:rgba(56,220,255,.1); border:1px solid rgba(56,220,255,.15); padding:.15rem .35rem; border-radius:.45rem; }
+    .cmd { position:relative; margin:12px 0; }
+    pre { white-space:pre-wrap; overflow:auto; background:#050718; border:1px solid rgba(56,220,255,.18); border-radius:18px; padding:18px 96px 18px 18px; box-shadow: inset 0 0 28px rgba(56,220,255,.04); }
+    .copy { position:absolute; top:10px; right:10px; border:0; border-radius:12px; padding:9px 12px; background:linear-gradient(135deg, var(--cyan), #5d75ff); color:white; font-weight:900; cursor:pointer; }
+    .callout { border-left:4px solid var(--gold); padding:12px 14px; background:rgba(255,204,77,.08); border-radius:14px; color:#fff3c4; }
+    .success { border-left-color:var(--green); background:rgba(57,247,155,.08); color:#d9ffe9; }
+    .danger { border-left-color:var(--danger); background:rgba(255,92,128,.08); color:#ffd7df; }
+    a { color:var(--cyan); }
+    .tabs { display:flex; flex-wrap:wrap; gap:10px; margin:18px 0 4px; }
+    .tab {
+      border:1px solid rgba(255,255,255,.14);
+      border-radius:999px;
+      padding:12px 16px;
+      background:rgba(255,255,255,.07);
+      color:var(--text);
+      font-weight:1000;
+      cursor:pointer;
+    }
+    .tab[aria-selected="true"] { background:linear-gradient(135deg, var(--cyan), #5d75ff 55%, var(--pink)); box-shadow:0 12px 34px rgba(56,220,255,.18); }
+    .os-panel { display:none; margin-top:14px; padding:22px; background:rgba(8,12,35,.72); }
+    .os-panel.active { display:block; animation:rise .18s ease-out; }
+    @keyframes rise { from { opacity:.2; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    details { margin-top:14px; border:1px solid rgba(255,255,255,.1); border-radius:18px; background:rgba(255,255,255,.045); padding:14px 16px; }
+    summary { cursor:pointer; font-weight:900; color:#eaf3ff; }
+    footer { color:var(--muted); text-align:center; margin-top:24px; }
+    @media (max-width:760px) {
+      .grid { grid-template-columns:1fr; }
+      header, section, .os-panel { padding:20px; border-radius:22px; }
+      pre { padding-right:18px; padding-top:54px; }
+      .tab { flex:1 1 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <p class="eyebrow">Windows · macOS · Linux local setup</p>
+      <h1>Run Wordle from any computer</h1>
+      <p class="lede">Pick your operating system below. The app runs from the extracted folder and serves the files locally so phones and tablets can open the game in Safari/Chrome.</p>
+      <div class="grid">
+        <div class="stat"><strong>Cross-platform</strong><span>Windows, Mac, or Linux host computer.</span></div>
+        <div class="stat"><strong>Phone + tablet ready</strong><span>Dynamic full-screen iPhone/iPad layout.</span></div>
+        <div class="stat"><strong>Local files</strong><span>No cloud hosting account required.</span></div>
+      </div>
+    </header>
+
+    <section>
+      <h2>Before you start</h2>
+      <ol>
+        <li>Download <code>wordle.zip</code> onto the computer that will host the game.</li>
+        <li>Extract/unzip it. The folder should be named <code>wordle</code>.</li>
+        <li>Do <strong>not</strong> open <code>index.html</code> directly. The app loads <code>words.txt</code>, so it should be served by a tiny local server.</li>
+      </ol>
+      <p class="callout">If your phone cannot reach the computer over normal Wi‑Fi, you can still use a Tailscale IP or a Cloudflare Tunnel URL with the same server commands below.</p>
+    </section>
+
+    <section>
+      <h2>Select your operating system</h2>
+      <p class="lede">Choose the host computer OS. The instructions expand below this selector.</p>
+      <div class="tabs" role="tablist" aria-label="Operating system instructions">
+        <button class="tab" role="tab" aria-selected="true" aria-controls="windows" data-target="windows">🪟 Windows</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="macos" data-target="macos">🍎 macOS</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="linux" data-target="linux">🐧 Linux</button>
+      </div>
+
+      <article id="windows" class="os-panel active" role="tabpanel">
+        <h3>Windows instructions</h3>
+        <ol>
+          <li>Open the extracted <code>wordle</code> folder.</li>
+          <li>Right-click an empty area in the folder and choose <strong>Open in Terminal</strong>.</li>
+          <li>Paste this command:</li>
+        </ol>
+        <div class="cmd">
+          <button class="copy" data-copy="powershell -ExecutionPolicy Bypass -File .\Start-Wordle.ps1">Copy</button>
+          <pre><code>powershell -ExecutionPolicy Bypass -File .\Start-Wordle.ps1</code></pre>
+        </div>
+        <p class="callout">If Windows Firewall asks, choose <strong>Allow on Private networks</strong>. Leave the PowerShell window open while playing.</p>
+        <details>
+          <summary>If PowerShell says Python or Node is missing</summary>
+          <p>Install Python from <a href="https://www.python.org/downloads/windows/">python.org</a>. During setup, check <strong>Add python.exe to PATH</strong>, then reopen Terminal and run the command again.</p>
+        </details>
+        <details>
+          <summary>Use a different port</summary>
+          <div class="cmd">
+            <button class="copy" data-copy="powershell -ExecutionPolicy Bypass -File .\Start-Wordle.ps1 -Port 8080">Copy</button>
+            <pre><code>powershell -ExecutionPolicy Bypass -File .\Start-Wordle.ps1 -Port 8080</code></pre>
+          </div>
+        </details>
+      </article>
+
+      <article id="macos" class="os-panel" role="tabpanel" hidden>
+        <h3>macOS instructions</h3>
+        <ol>
+          <li>Double-click <code>wordle.zip</code> to extract it, or use Terminal:</li>
+        </ol>
+        <div class="cmd">
+          <button class="copy" data-copy="unzip ~/Downloads/wordle.zip -d ~/Downloads/">Copy</button>
+          <pre><code>unzip ~/Downloads/wordle.zip -d ~/Downloads/</code></pre>
+        </div>
+        <ol start="2">
+          <li>Open Terminal and go into the folder:</li>
+        </ol>
+        <div class="cmd">
+          <button class="copy" data-copy="cd ~/Downloads/wordle">Copy</button>
+          <pre><code>cd ~/Downloads/wordle</code></pre>
+        </div>
+        <ol start="3">
+          <li>Start the server:</li>
+        </ol>
+        <div class="cmd">
+          <button class="copy" data-copy="./start-wordle.sh">Copy</button>
+          <pre><code>./start-wordle.sh</code></pre>
+        </div>
+        <p class="callout">If macOS asks whether Terminal/Python/Node can accept incoming network connections, choose <strong>Allow</strong>.</p>
+        <details>
+          <summary>If macOS says permission denied</summary>
+          <div class="cmd">
+            <button class="copy" data-copy="chmod +x start-wordle.sh && ./start-wordle.sh">Copy</button>
+            <pre><code>chmod +x start-wordle.sh && ./start-wordle.sh</code></pre>
+          </div>
+        </details>
+        <details>
+          <summary>Manual fallback command</summary>
+          <div class="cmd">
+            <button class="copy" data-copy="python3 -m http.server 5173 --bind 0.0.0.0">Copy</button>
+            <pre><code>python3 -m http.server 5173 --bind 0.0.0.0</code></pre>
+          </div>
+        </details>
+      </article>
+
+      <article id="linux" class="os-panel" role="tabpanel" hidden>
+        <h3>Linux instructions</h3>
+        <ol>
+          <li>Open Terminal and extract the zip:</li>
+        </ol>
+        <div class="cmd">
+          <button class="copy" data-copy="unzip ~/Downloads/wordle.zip -d ~/Downloads/">Copy</button>
+          <pre><code>unzip ~/Downloads/wordle.zip -d ~/Downloads/</code></pre>
+        </div>
+        <ol start="2">
+          <li>Go into the app folder:</li>
+        </ol>
+        <div class="cmd">
+          <button class="copy" data-copy="cd ~/Downloads/wordle">Copy</button>
+          <pre><code>cd ~/Downloads/wordle</code></pre>
+        </div>
+        <ol start="3">
+          <li>Start the server:</li>
+        </ol>
+        <div class="cmd">
+          <button class="copy" data-copy="./start-wordle.sh">Copy</button>
+          <pre><code>./start-wordle.sh</code></pre>
+        </div>
+        <details>
+          <summary>If Linux says permission denied</summary>
+          <div class="cmd">
+            <button class="copy" data-copy="chmod +x start-wordle.sh && ./start-wordle.sh">Copy</button>
+            <pre><code>chmod +x start-wordle.sh && ./start-wordle.sh</code></pre>
+          </div>
+        </details>
+        <details>
+          <summary>If Python is missing</summary>
+          <p>Install Python 3 using your distro package manager, then rerun the script. Examples:</p>
+          <div class="cmd">
+            <button class="copy" data-copy="sudo apt update && sudo apt install -y python3 unzip">Copy</button>
+            <pre><code>sudo apt update && sudo apt install -y python3 unzip</code></pre>
+          </div>
+        </details>
+      </article>
+    </section>
+
+    <section>
+      <h2>Open it on phones and tablets</h2>
+      <p>The server window prints a URL for this computer and usually a phone/tablet URL that looks like this:</p>
+      <div class="cmd">
+        <button class="copy" data-copy="http://192.168.1.25:5173">Copy example</button>
+        <pre><code>http://192.168.1.25:5173</code></pre>
+      </div>
+      <ol>
+        <li>Make sure the phone/tablet is on the same network as the host computer.</li>
+        <li>Open Safari or Chrome.</li>
+        <li>Enter the URL printed by the server window.</li>
+      </ol>
+      <p class="success">Tip: on iPhone/iPad, tap Share → Add to Home Screen to make Wordle feel like an app.</p>
+    </section>
+
+    <section>
+      <h2>Troubleshooting</h2>
+      <ul>
+        <li><strong>The word list warning appears:</strong> use the local server commands above instead of opening <code>index.html</code> directly.</li>
+        <li><strong>Phones cannot connect:</strong> check that both devices are on the same normal Wi‑Fi, not a guest/IoT network. Router client isolation can block device-to-device access.</li>
+        <li><strong>Using Tailscale:</strong> open the host computer's Tailscale IP with the same port, for example <code>http://100.x.y.z:5173</code>.</li>
+        <li><strong>Using Cloudflare Tunnel:</strong> start the local server first, then run <code>cloudflared tunnel --url http://localhost:5173</code> and open the generated HTTPS URL.</li>
+      </ul>
+    </section>
+
+    <footer>Wordle · Windows, macOS, and Linux local family game · no cloud hosting required</footer>
+  </main>
+  <script>
+    document.querySelectorAll('.copy').forEach(button => {
+      button.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(button.dataset.copy); }
+        catch { window.prompt('Copy this command:', button.dataset.copy); }
+        const old = button.textContent;
+        button.textContent = 'Copied!';
+        setTimeout(() => button.textContent = old, 1200);
+      });
+    });
+    const tabs = [...document.querySelectorAll('.tab')];
+    const panels = [...document.querySelectorAll('.os-panel')];
+    function selectOS(id) {
+      tabs.forEach(tab => tab.setAttribute('aria-selected', String(tab.dataset.target === id)));
+      panels.forEach(panel => {
+        const active = panel.id === id;
+        panel.classList.toggle('active', active);
+        panel.hidden = !active;
+      });
+    }
+    tabs.forEach(tab => tab.addEventListener('click', () => selectOS(tab.dataset.target)));
+  </script>
+</body>
+</html>
