@@ -82,6 +82,10 @@
     muteButton: document.getElementById('muteButton'),
     muteIcon: document.getElementById('muteIcon'),
     newRoundButton: document.getElementById('newRoundButton'),
+    victoryCelebration: document.getElementById('victoryCelebration'),
+    victoryWord: document.getElementById('victoryWord'),
+    victoryStats: document.getElementById('victoryStats'),
+    victoryNewGame: document.getElementById('victoryNewGame'),
     toast: document.getElementById('toast'),
     confetti: document.getElementById('confetti'),
   };
@@ -143,7 +147,7 @@
       tap: [520],
       error: [180, 118],
       flip: [330, 415],
-      win: [392, 494, 659, 880],
+      win: [392, 494, 659, 784, 988, 1318],
       lose: [220, 185, 147],
     };
     const wave = type === 'error' || type === 'lose' ? 'sawtooth' : 'triangle';
@@ -400,12 +404,14 @@
     if (guess === state.secret) {
       state.gameOver = true;
       els.gameScreen.classList.add('round-over');
-      setMessage(els.gameMessage, `Vault cracked! The secret word was ${state.secret}.`, 'success');
+      setMessage(els.gameMessage, `You solved it! The secret word was ${state.secret}.`, 'success');
       playSound('win');
       launchConfetti();
+      showVictory(state.secret, state.guesses.length);
     } else if (state.guesses.length >= MAX_GUESSES) {
       state.gameOver = true;
       els.gameScreen.classList.add('round-over');
+      els.gameScreen.classList.remove('won');
       setMessage(els.gameMessage, `Out of guesses. The secret word was ${state.secret}.`, 'error');
       showToast('The vault opens...');
       playSound('lose');
@@ -418,6 +424,7 @@
 
   function lockSecret(word) {
     hideToast();
+    hideVictory();
     state.secret = normalizeWord(word);
     state.secretDraft = '';
     state.secretVisible = false;
@@ -440,23 +447,68 @@
     playSound('lock');
   }
 
+  function showVictory(word, guessCount) {
+    clearTimeout(showVictory.focusTimer);
+    els.victoryWord.innerHTML = '';
+    [...word].forEach((letter, index) => {
+      const tile = document.createElement('span');
+      tile.className = 'victory-letter';
+      tile.textContent = letter;
+      tile.style.setProperty('--i', index);
+      tile.setAttribute('aria-hidden', 'true');
+      els.victoryWord.appendChild(tile);
+    });
+    els.victoryWord.setAttribute('aria-label', `Winning word: ${word}`);
+    els.victoryStats.textContent = `Solved in ${guessCount}`;
+    els.victoryCelebration.classList.remove('hidden');
+    els.victoryCelebration.setAttribute('aria-hidden', 'false');
+    els.gameScreen.classList.add('won');
+    els.newRoundButton.classList.add('hidden');
+
+    if (typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate([45, 45, 80, 45, 140]);
+      } catch (error) {
+        // Victory vibration is best-effort and may be blocked by the browser.
+      }
+    }
+
+    showVictory.focusTimer = setTimeout(() => els.victoryNewGame.focus({ preventScroll: true }), 1300);
+  }
+
+  function hideVictory() {
+    clearTimeout(showVictory.focusTimer);
+    els.victoryCelebration.classList.add('hidden');
+    els.victoryCelebration.setAttribute('aria-hidden', 'true');
+    els.victoryWord.innerHTML = '';
+    els.gameScreen.classList.remove('won');
+  }
+
   function launchConfetti() {
     const colors = ['#38dcff', '#ff49d7', '#ffcc4d', '#39f79b', '#ffffff'];
+    clearTimeout(launchConfetti.timer);
     els.confetti.innerHTML = '';
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 150; i++) {
       const piece = document.createElement('i');
       piece.style.left = `${Math.random() * 100}%`;
       piece.style.top = `${-10 - Math.random() * 20}%`;
       piece.style.background = colors[Math.floor(Math.random() * colors.length)];
-      piece.style.animationDelay = `${Math.random() * 0.45}s`;
-      piece.style.transform = `rotate(${Math.random() * 360}deg)`;
+      piece.style.width = `${5 + Math.random() * 7}px`;
+      piece.style.height = `${8 + Math.random() * 13}px`;
+      piece.style.animationDelay = `${Math.random() * 0.8}s`;
+      piece.style.animationDuration = `${2.5 + Math.random() * 1.8}s`;
+      piece.style.setProperty('--confetti-drift', `${-18 + Math.random() * 36}vw`);
+      piece.style.setProperty('--confetti-spin', `${540 + Math.random() * 900}deg`);
       els.confetti.appendChild(piece);
     }
-    setTimeout(() => { els.confetti.innerHTML = ''; }, 2600);
+    launchConfetti.timer = setTimeout(() => { els.confetti.innerHTML = ''; }, 5200);
   }
 
   function resetToSetup() {
     hideToast();
+    hideVictory();
+    clearTimeout(launchConfetti.timer);
+    els.confetti.innerHTML = '';
     state.secret = '';
     state.secretDraft = '';
     state.secretVisible = false;
@@ -514,6 +566,10 @@
     els.backspaceButton.addEventListener('click', () => setCurrent(state.current.slice(0, -1)));
     els.newRoundButton.addEventListener('click', () => {
       if (!state.gameOver && !window.confirm('Start a new game? The current round will be lost.')) return;
+      resetToSetup();
+    });
+    els.victoryNewGame.addEventListener('click', () => {
+      playSound('tap');
       resetToSetup();
     });
 
