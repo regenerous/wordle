@@ -196,6 +196,53 @@
     });
   }
 
+  function triggerHapticFeedback() {
+    if (typeof navigator.vibrate !== 'function') return;
+    try {
+      navigator.vibrate(8);
+    } catch (error) {
+      // Vibration is best-effort and may be blocked by the browser or device.
+    }
+  }
+
+  function showKeyFeedback(button) {
+    triggerHapticFeedback();
+
+    if (typeof button.animate === 'function') {
+      if (button.keyFeedbackAnimation) button.keyFeedbackAnimation.cancel();
+      button.keyFeedbackAnimation = button.animate([
+        {
+          transform: 'scale(1)',
+          filter: 'brightness(1)',
+          borderColor: 'rgba(255,255,255,.12)',
+          boxShadow: 'inset 0 -2px 0 rgba(0,0,0,.18), 0 0 0 rgba(56,220,255,0)',
+        },
+        {
+          transform: 'scale(.91)',
+          filter: 'brightness(1.5)',
+          borderColor: 'rgba(135,238,255,.95)',
+          boxShadow: 'inset 0 0 12px rgba(255,255,255,.3), 0 0 0 2px rgba(56,220,255,.65), 0 0 18px rgba(56,220,255,.95), 0 0 34px rgba(93,117,255,.8), 0 0 46px rgba(255,73,215,.48)',
+          offset: .34,
+        },
+        {
+          transform: 'scale(1)',
+          filter: 'brightness(1)',
+          borderColor: 'rgba(255,255,255,.12)',
+          boxShadow: 'inset 0 -2px 0 rgba(0,0,0,.18), 0 0 16px rgba(56,220,255,0)',
+        },
+      ], {
+        duration: 190,
+        easing: 'cubic-bezier(.2,.8,.2,1)',
+      });
+      return;
+    }
+
+    button.classList.remove('key-pressed');
+    // Restart the fallback animation when the same key is tapped repeatedly.
+    void button.offsetWidth;
+    button.classList.add('key-pressed');
+  }
+
   function makeKey(label, onLetter) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -205,13 +252,18 @@
     button.setAttribute('aria-label', `Letter ${label}`);
     button.addEventListener('pointerdown', event => {
       event.preventDefault();
+      showKeyFeedback(button);
       onLetter(label);
     });
     button.addEventListener('click', event => {
       // Keyboard and assistive-technology activation does not have a pointer
       // click count, so keep that path without duplicating pointer presses.
-      if (event.detail === 0) onLetter(label);
+      if (event.detail === 0) {
+        showKeyFeedback(button);
+        onLetter(label);
+      }
     });
+    button.addEventListener('animationend', () => button.classList.remove('key-pressed'));
     return button;
   }
 
