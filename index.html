@@ -30,10 +30,20 @@
       </header>
 
       <section id="setupScreen" class="panel setup-panel">
-        <h2>Enter the secret 5-letter word</h2>
+        <div class="secret-orbit" aria-hidden="true">
+          <span class="orbit-ring orbit-ring-outer"></span>
+          <span class="orbit-ring orbit-ring-inner"></span>
+          <span class="orbit-particles"></span>
+          <span class="orbit-core"><i></i></span>
+          <span class="orbit-tile" style="--angle: 0deg; --counter-angle: 0deg"><i>?</i></span>
+          <span class="orbit-tile" style="--angle: 72deg; --counter-angle: -72deg"><i>?</i></span>
+          <span class="orbit-tile" style="--angle: 144deg; --counter-angle: -144deg"><i>?</i></span>
+          <span class="orbit-tile" style="--angle: 216deg; --counter-angle: -216deg"><i>?</i></span>
+          <span class="orbit-tile" style="--angle: 288deg; --counter-angle: -288deg"><i>?</i></span>
+        </div>
 
         <form id="secretForm" class="secret-form" autocomplete="off">
-          <label id="secretInputLabel">Secret word</label>
+          <label id="secretInputLabel">5-letter word</label>
           <div class="secret-input-row">
             <div class="secret-display-shell">
               <output id="secretInput" class="secret-display" role="textbox" aria-readonly="true" aria-label="Secret word is empty" aria-describedby="setupMessage" data-placeholder="•••••"></output>
