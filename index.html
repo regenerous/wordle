@@ -74,6 +74,18 @@
         <p id="gameMessage" class="game-message sr-only" role="status">Make your first guess.</p>
 
         <section id="victoryCelebration" class="victory-celebration hidden" role="region" aria-live="assertive" aria-atomic="true" aria-hidden="true" aria-labelledby="victoryTitle">
+          <div class="victory-reward">
+            <h2 id="victoryTitle" class="victory-title">Brilliant</h2>
+            <p id="victoryStats" class="victory-stats"></p>
+            <div id="victoryStars" class="victory-stars" role="img" aria-label="Victory reward">
+              <span class="victory-star" aria-hidden="true">★</span>
+              <span class="victory-star" aria-hidden="true">★</span>
+              <span class="victory-star" aria-hidden="true">★</span>
+              <span class="victory-star" aria-hidden="true">★</span>
+              <span class="victory-star" aria-hidden="true">★</span>
+              <span class="victory-star" aria-hidden="true">★</span>
+            </div>
+          </div>
           <div class="victory-portal" aria-hidden="true">
             <span class="victory-ring victory-ring-outer"></span>
             <span class="victory-ring victory-ring-middle"></span>
@@ -82,9 +94,7 @@
             <span class="victory-shockwave"></span>
             <span class="victory-core"></span>
           </div>
-          <h2 id="victoryTitle" class="victory-title">You got it!</h2>
           <div id="victoryWord" class="victory-word" aria-label="Winning word"></div>
-          <p id="victoryStats" class="victory-stats"></p>
           <button id="victoryNewGame" class="victory-new-game" type="button">Start New Game</button>
         </section>
 

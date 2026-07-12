@@ -3,6 +3,15 @@
   const WORD_LENGTH = 5;
   const KEY_ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
   const STATUS_RANK = { absent: 1, present: 2, correct: 3 };
+  const VICTORY_REWARDS = [
+    { name: 'Legendary', stars: 6, className: 'reward-tier-1', color: '#ffe05c' },
+    { name: 'Masterful', stars: 5, className: 'reward-tier-2', color: '#7cecff' },
+    { name: 'Brilliant', stars: 4, className: 'reward-tier-3', color: '#ff74e1' },
+    { name: 'Great Solve', stars: 3, className: 'reward-tier-4', color: '#ffcc4d' },
+    { name: 'Nice Save', stars: 2, className: 'reward-tier-5', color: '#5ae197' },
+    { name: 'Close Call', stars: 1, className: 'reward-tier-6', color: '#a4b4dc' },
+  ];
+  const REWARD_TIER_CLASSES = VICTORY_REWARDS.map(reward => reward.className);
 
   const fallbackWords = ['ABOUT', 'ABOVE', 'APPLE', 'BRAVE', 'CANDY', 'CRANE', 'DREAM', 'FLAME', 'GHOST', 'HOUSE', 'LIGHT', 'MUSIC', 'PARTY', 'PLANT', 'ROBOT', 'SMILE', 'SPACE', 'TIGER', 'WATER', 'WORLD'];
   let allWords = new Set(fallbackWords);
@@ -83,8 +92,10 @@
     muteIcon: document.getElementById('muteIcon'),
     newRoundButton: document.getElementById('newRoundButton'),
     victoryCelebration: document.getElementById('victoryCelebration'),
+    victoryTitle: document.getElementById('victoryTitle'),
     victoryWord: document.getElementById('victoryWord'),
     victoryStats: document.getElementById('victoryStats'),
+    victoryStars: document.getElementById('victoryStars'),
     victoryNewGame: document.getElementById('victoryNewGame'),
     toast: document.getElementById('toast'),
     confetti: document.getElementById('confetti'),
@@ -128,7 +139,7 @@
     state.audioContext = new AudioContext();
   }
 
-  function playSound(type) {
+  function playSound(type, rewardStars = 0) {
     if (state.muted) return;
     initAudio();
     const ctx = state.audioContext;
@@ -139,7 +150,10 @@
     const master = ctx.createGain();
     master.gain.setValueAtTime(0.001, now);
     master.gain.exponentialRampToValueAtTime(type === 'win' ? 0.18 : 0.12, now + 0.02);
-    master.gain.exponentialRampToValueAtTime(0.001, now + (type === 'win' ? 0.75 : 0.28));
+    const winNotes = [392, 494, 659, 784, 988, 1175, 1318, 1568];
+    const winNoteCount = Math.min(winNotes.length, 3 + Math.max(1, rewardStars));
+    const soundDuration = type === 'win' ? 0.34 + winNoteCount * 0.09 : 0.28;
+    master.gain.exponentialRampToValueAtTime(0.001, now + soundDuration);
     master.connect(ctx.destination);
 
     const patterns = {
@@ -147,7 +161,7 @@
       tap: [520],
       error: [180, 118],
       flip: [330, 415],
-      win: [392, 494, 659, 784, 988, 1318],
+      win: winNotes.slice(0, winNoteCount),
       lose: [220, 185, 147],
     };
     const wave = type === 'error' || type === 'lose' ? 'sawtooth' : 'triangle';
@@ -402,12 +416,13 @@
     updateKeyboard();
 
     if (guess === state.secret) {
+      const reward = getVictoryReward(state.guesses.length);
       state.gameOver = true;
       els.gameScreen.classList.add('round-over');
       setMessage(els.gameMessage, `You solved it! The secret word was ${state.secret}.`, 'success');
-      playSound('win');
-      launchConfetti();
-      showVictory(state.secret, state.guesses.length);
+      playSound('win', reward.stars);
+      launchConfetti(reward);
+      showVictory(state.secret, state.guesses.length, reward);
     } else if (state.guesses.length >= MAX_GUESSES) {
       state.gameOver = true;
       els.gameScreen.classList.add('round-over');
@@ -447,8 +462,15 @@
     playSound('lock');
   }
 
-  function showVictory(word, guessCount) {
+  function getVictoryReward(guessCount) {
+    return VICTORY_REWARDS[Math.min(Math.max(guessCount, 1), MAX_GUESSES) - 1];
+  }
+
+  function showVictory(word, guessCount, reward = getVictoryReward(guessCount)) {
     clearTimeout(showVictory.focusTimer);
+    els.victoryCelebration.classList.remove(...REWARD_TIER_CLASSES);
+    els.victoryCelebration.classList.add(reward.className);
+    els.victoryTitle.textContent = reward.name;
     els.victoryWord.innerHTML = '';
     [...word].forEach((letter, index) => {
       const tile = document.createElement('span');
@@ -459,7 +481,11 @@
       els.victoryWord.appendChild(tile);
     });
     els.victoryWord.setAttribute('aria-label', `Winning word: ${word}`);
-    els.victoryStats.textContent = `Solved in ${guessCount}`;
+    const guessLabel = `${guessCount} ${guessCount === 1 ? 'guess' : 'guesses'}`;
+    const starLabel = `${reward.stars} ${reward.stars === 1 ? 'star' : 'stars'}`;
+    els.victoryStats.textContent = `${guessLabel} · ${starLabel}`;
+    [...els.victoryStars.children].forEach((star, index) => star.classList.toggle('filled', index < reward.stars));
+    els.victoryStars.setAttribute('aria-label', `${reward.name}: solved in ${guessLabel}, awarded ${starLabel}`);
     els.victoryCelebration.classList.remove('hidden');
     els.victoryCelebration.setAttribute('aria-hidden', 'false');
     els.gameScreen.classList.add('won');
@@ -467,7 +493,10 @@
 
     if (typeof navigator.vibrate === 'function') {
       try {
-        navigator.vibrate([45, 45, 80, 45, 140]);
+        const pattern = [];
+        for (let i = 0; i < reward.stars; i++) pattern.push(28 + i * 4, 34);
+        pattern.push(120);
+        navigator.vibrate(pattern);
       } catch (error) {
         // Victory vibration is best-effort and may be blocked by the browser.
       }
@@ -480,15 +509,18 @@
     clearTimeout(showVictory.focusTimer);
     els.victoryCelebration.classList.add('hidden');
     els.victoryCelebration.setAttribute('aria-hidden', 'true');
+    els.victoryCelebration.classList.remove(...REWARD_TIER_CLASSES);
     els.victoryWord.innerHTML = '';
+    [...els.victoryStars.children].forEach(star => star.classList.remove('filled'));
     els.gameScreen.classList.remove('won');
   }
 
-  function launchConfetti() {
-    const colors = ['#38dcff', '#ff49d7', '#ffcc4d', '#39f79b', '#ffffff'];
+  function launchConfetti(reward = getVictoryReward(3)) {
+    const colors = [reward.color, '#38dcff', '#ff49d7', '#ffcc4d', '#39f79b', '#ffffff'];
+    const pieceCount = 75 + reward.stars * 18;
     clearTimeout(launchConfetti.timer);
     els.confetti.innerHTML = '';
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < pieceCount; i++) {
       const piece = document.createElement('i');
       piece.style.left = `${Math.random() * 100}%`;
       piece.style.top = `${-10 - Math.random() * 20}%`;
@@ -501,7 +533,7 @@
       piece.style.setProperty('--confetti-spin', `${540 + Math.random() * 900}deg`);
       els.confetti.appendChild(piece);
     }
-    launchConfetti.timer = setTimeout(() => { els.confetti.innerHTML = ''; }, 5200);
+    launchConfetti.timer = setTimeout(() => { els.confetti.innerHTML = ''; }, 3600 + reward.stars * 260);
   }
 
   function resetToSetup() {
