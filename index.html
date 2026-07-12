@@ -73,6 +73,21 @@
         <div id="keyboard" class="keyboard" aria-label="On-screen keyboard"></div>
         <p id="gameMessage" class="game-message sr-only" role="status">Make your first guess.</p>
 
+        <section id="victoryCelebration" class="victory-celebration hidden" role="region" aria-live="assertive" aria-atomic="true" aria-hidden="true" aria-labelledby="victoryTitle">
+          <div class="victory-portal" aria-hidden="true">
+            <span class="victory-ring victory-ring-outer"></span>
+            <span class="victory-ring victory-ring-middle"></span>
+            <span class="victory-ring victory-ring-inner"></span>
+            <span class="victory-shockwave"></span>
+            <span class="victory-shockwave"></span>
+            <span class="victory-core"></span>
+          </div>
+          <h2 id="victoryTitle" class="victory-title">You got it!</h2>
+          <div id="victoryWord" class="victory-word" aria-label="Winning word"></div>
+          <p id="victoryStats" class="victory-stats"></p>
+          <button id="victoryNewGame" class="victory-new-game" type="button">Start New Game</button>
+        </section>
+
       </section>
     </main>
     <div id="toast" class="toast hidden" role="status"></div>
