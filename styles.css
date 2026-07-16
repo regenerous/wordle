@@ -872,6 +872,64 @@ input:focus { border-color: var(--cyan); box-shadow: 0 0 0 4px rgba(56,220,255,.
   .game-panel { gap: clamp(10px, 1.35vmin, 18px); }
 }
 
+/* Tall portrait tablets have enough room for a genuinely tablet-sized game. */
+@media (min-width: 700px) and (max-width: 1199px) and (min-height: 900px) and (orientation: portrait) {
+  :root {
+    --board-max: min(80vw, 820px);
+    --keyboard-max: min(88vw, 860px);
+  }
+  .game-panel {
+    gap: clamp(14px, 1.2dvh, 20px);
+  }
+  .game-panel .board {
+    width: auto;
+    height: min(62dvh, 980px);
+    max-width: min(calc(100% - 24px), var(--board-max));
+    max-height: none;
+    aspect-ratio: 5 / 6;
+    flex: 0 1 auto;
+  }
+  .guess-form {
+    gap: 12px;
+  }
+  .guess-row {
+    gap: 12px;
+  }
+  .guess-display-shell {
+    min-height: clamp(66px, 5.2dvh, 78px);
+    border-radius: 21px;
+  }
+  .guess-display {
+    padding-block: 18px;
+    font-size: clamp(1.05rem, 1.8vmin, 1.3rem);
+  }
+  .inline-backspace {
+    right: 10px;
+    width: clamp(48px, 4.4dvh, 58px);
+    height: clamp(48px, 4.4dvh, 58px);
+    font-size: clamp(1.55rem, 2.4vmin, 1.9rem);
+  }
+  #submitGuess {
+    flex-basis: clamp(124px, 14vw, 150px);
+    border-radius: 21px;
+    font-size: clamp(1rem, 1.8vmin, 1.2rem);
+  }
+  .keyboard {
+    gap: clamp(8px, .75dvh, 11px);
+    margin-top: 4px;
+  }
+  .key-row {
+    gap: 8px;
+  }
+  .key {
+    flex: 0 0 calc((100% - 72px) / 10);
+    max-width: none;
+    min-height: clamp(62px, 5dvh, 76px);
+    border-radius: clamp(13px, 1.5vmin, 18px);
+    font-size: clamp(1rem, 1.8vmin, 1.25rem);
+  }
+}
+
 @media (max-height: 760px) {
   :root { --edge-pad: 6px; --board-max: min(60vmin, 330px); --keyboard-max: min(96vw, 520px); }
   .phone-stage { padding: 10px; gap: 8px; border-radius: 28px; }
