@@ -18,7 +18,8 @@
 </p>
 
 <p align="center">
-  <a href="#-quick-start">Quick start</a> ·
+  <a href="https://regenerous.github.io/wordle/">Play in your browser</a> ·
+  <a href="#-quick-start">Local setup</a> ·
   <a href="#-how-to-play">How to play</a> ·
   <a href="#-iphone-home-screen">iPhone setup</a> ·
   <a href="#-project-map">Project map</a>
@@ -32,11 +33,11 @@ Wordle turns the familiar five-letter puzzle into a shared, local multiplayer ex
 
 | 🔐 Pass-and-play setup | 🎯 Focused gameplay | 📱 Made for the couch |
 | :--- | :--- | :--- |
-| The setter enters a real five-letter word with the private in-app keyboard. | Six guesses, duplicate protection, real-word validation, and clear letter states. | Full-screen iPhone and iPad layouts with no page scrolling or native keyboard interruptions. |
+| The setter enters a real five-letter word with the private in-app keyboard. | Six guesses, duplicate protection, real-word validation, and clear letter states. | Responsive iPhone and iPad layouts without native keyboard interruptions. |
 
-| 🎆 Responsive feedback | 🔊 Game-show energy | 🏠 Local by design |
+| 🎆 Responsive feedback | 🔊 Game-show energy | 🏠 No server to install |
 | :--- | :--- | :--- |
-| Keys glow as they are pressed; eliminated letters fade so useful choices stand out. | Synthesized sound effects, animated reveals, toasts, confetti, and a one-tap mute control. | Everything is served from your computer and played by devices on the same Wi-Fi network. |
+| Keys glow as they are pressed; eliminated letters fade so useful choices stand out. | Synthesized sound effects, animated reveals, toasts, confetti, and a one-tap mute control. | Play in your browser from GitHub Pages or host the files on your own network. |
 
 ## 📸 Inside the game
 
@@ -68,7 +69,9 @@ Wordle turns the familiar five-letter puzzle into a shared, local multiplayer ex
 
 ## 🚀 Quick start
 
-No package install or build command is required. The launchers use Python when available and fall back to Node's `http-server`.
+Open [Wordle on GitHub Pages](https://regenerous.github.io/wordle/) in your browser. No download or installation is required.
+
+To host it yourself, use a local launcher below. The launchers use Python when available and fall back to Node's `http-server`.
 
 <details open>
 <summary><strong>Windows</strong></summary>
@@ -150,15 +153,29 @@ lsof -ti :5174 | xargs kill
 
 ## 📲 iPhone Home Screen
 
-For the most app-like experience:
+To play, just open [Wordle](https://regenerous.github.io/wordle/) in Safari. To optionally add a Home Screen shortcut:
 
-1. Start the server on your computer.
-2. Open the printed LAN URL in **Safari** on the iPhone.
-3. Tap **Share**.
-4. Choose **Add to Home Screen**.
-5. Launch Wordle from its new Home Screen icon.
+1. Tap **Share** in Safari and choose **Add to Home Screen**.
+2. Leave **Open as Web App** enabled if Safari shows that option, then tap **Add**.
+3. Launch Wordle from its Home Screen icon. The hosted app needs a connection when loading; the shortcut does not add offline support.
 
-The standalone layout fills the display, extends beneath the safe areas, blocks accidental page movement and double-tap zoom, and uses only the in-app keyboard.
+The standalone layout keeps controls clear of the safe areas and uses the in-app keyboard. Short viewports can scroll when needed.
+
+## GitHub Pages deployment
+
+In the repository's **Settings → Pages**, set **Build and deployment → Source** to **GitHub Actions**. The [Pages workflow](.github/workflows/pages.yml) stages the static site and deploys it on pushes to `main`. If you enable Pages after merging the workflow, run **Deploy Wordle to GitHub Pages** from the **Actions** tab on `main`.
+
+There is no compilation or dependency installation. To preview the same files at the production URL path locally:
+
+```bash
+preview=$(mktemp -d)
+mkdir -p "$preview/wordle/assets"
+cp index.html styles.css app.js words.txt manifest.webmanifest "$preview/wordle/"
+cp -R assets/icons "$preview/wordle/assets/"
+python3 -m http.server 8173 --bind 127.0.0.1 --directory "$preview"
+```
+
+Open `http://127.0.0.1:8173/wordle/`. The paths are relative to the app directory, so no base URL or routing configuration is needed.
 
 ## 🕹️ Details players will notice
 
@@ -182,6 +199,7 @@ The standalone layout fills the display, extends beneath the safe areas, blocks 
 | `styles.css` | Responsive full-screen layout, safe-area handling, key states, orbital effects, and reveal animations |
 | `app.js` | Validation, scoring, fast input, sound synthesis, game state, and feedback |
 | `words.txt` | Local dictionary used for secret words and guesses |
+| `manifest.webmanifest` | Home Screen launch URL, display mode, and existing icons |
 | Launch scripts | Zero-config local-network hosting for Windows, macOS, and Linux |
 
 There are no frameworks, dependencies, API keys, analytics, or cloud services in the game itself.
@@ -194,6 +212,7 @@ wordle/
 ├── styles.css                  # Responsive UI and animations
 ├── app.js                      # Game logic and interaction
 ├── words.txt                   # Five-letter dictionary
+├── manifest.webmanifest        # Home Screen web app metadata
 ├── Start-Wordle.ps1            # Windows launcher
 ├── start-wordle.sh             # macOS/Linux launcher
 ├── LOCAL_DEPLOYMENT_GUIDE.html # Interactive setup guide
