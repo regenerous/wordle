@@ -149,7 +149,7 @@ button:active { transform: scale(0.97); }
 .header-new-round {
   flex: 0 0 auto;
   min-width: clamp(96px, 25vw, 110px);
-  min-height: 38px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -382,8 +382,8 @@ input:focus { border-color: var(--cyan); box-shadow: 0 0 0 4px rgba(56,220,255,.
   position: absolute;
   top: 50%;
   right: 8px;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   padding: 0;

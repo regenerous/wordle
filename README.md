@@ -33,7 +33,7 @@ Wordle turns the familiar five-letter puzzle into a shared, local multiplayer ex
 
 | 🔐 Pass-and-play setup | 🎯 Focused gameplay | 📱 Made for the couch |
 | :--- | :--- | :--- |
-| The setter enters a real five-letter word with the private in-app keyboard. | Six guesses, duplicate protection, real-word validation, and clear letter states. | Full-screen iPhone and iPad layouts with no page scrolling or native keyboard interruptions. |
+| The setter enters a real five-letter word with the private in-app keyboard. | Six guesses, duplicate protection, real-word validation, and clear letter states. | Responsive iPhone and iPad layouts without native keyboard interruptions. |
 
 | 🎆 Responsive feedback | 🔊 Game-show energy | 🏠 No server to install |
 | :--- | :--- | :--- |
