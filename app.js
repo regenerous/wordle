@@ -29,7 +29,7 @@
       setMessage(els.setupMessage, `${loadedWordCount.toLocaleString()} valid five-letter words loaded. Enter the secret word.`);
     } catch (error) {
       console.warn('Using small fallback word list because words.txt could not be loaded:', error);
-      setMessage(els.setupMessage, 'Word list could not load, so a small fallback list is active. Use the local server instructions instead of opening the file directly.', 'error');
+      setMessage(els.setupMessage, 'Word list could not load. Reload the hosted page to retry, or keep playing with a small fallback list.', 'error');
     }
   }
 
@@ -559,8 +559,6 @@
 
   function wireEvents() {
     document.addEventListener('pointerdown', initAudio, { once: true });
-    document.addEventListener('dblclick', event => event.preventDefault(), { passive: false });
-    document.addEventListener('gesturestart', event => event.preventDefault(), { passive: false });
     els.muteButton.addEventListener('click', () => {
       state.muted = !state.muted;
       localStorage.setItem('wordleMuted', String(state.muted));

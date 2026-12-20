@@ -26,8 +26,6 @@ html, body {
   width: 100%;
   height: 100%;
   height: 100dvh;
-  height: 100lvh;
-  min-height: 100lvh;
   overflow: hidden;
   overscroll-behavior: none;
   background-color: #07091f;
@@ -54,7 +52,6 @@ body {
     linear-gradient(180deg, #07091f 0%, #050617 48%, #07091f 100%);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
-  touch-action: none;
 }
 
 button, input { font: inherit; }
@@ -66,12 +63,13 @@ button:active { transform: scale(0.97); }
   width: 100%;
   height: 100%;
   height: 100dvh;
-  height: 100lvh;
-  min-height: 100lvh;
   position: relative;
   display: grid;
   place-items: center;
-  padding: max(var(--edge-pad), env(safe-area-inset-top)) var(--edge-pad) max(var(--edge-pad), env(safe-area-inset-bottom));
+  padding: max(var(--edge-pad), env(safe-area-inset-top))
+    max(var(--edge-pad), env(safe-area-inset-right))
+    max(var(--edge-pad), env(safe-area-inset-bottom))
+    max(var(--edge-pad), env(safe-area-inset-left));
   isolation: isolate;
 }
 
@@ -958,7 +956,7 @@ input:focus { border-color: var(--cyan); box-shadow: 0 0 0 4px rgba(56,220,255,.
     --keyboard-max: 100%;
   }
   .app-shell {
-    padding: max(4px, env(safe-area-inset-top)) 0 max(4px, env(safe-area-inset-bottom));
+    padding-block: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-bottom));
   }
   .phone-stage {
     width: 100%;
@@ -1006,13 +1004,30 @@ input:focus { border-color: var(--cyan); box-shadow: 0 0 0 4px rgba(56,220,255,.
     max-height: 43svh;
   }
   .key {
-    min-height: clamp(38px, 7dvh, 48px);
+    min-height: clamp(44px, 7dvh, 48px);
   }
 }
 
 @media (max-height: 760px) and (min-width: 700px) {
   :root { --board-max: min(38vmin, 280px); --keyboard-max: min(64vw, 560px); }
   .board { margin-block: 4px; }
+}
+
+/* Short viewports (e.g. iPhone landscape) can scroll instead of clipping the keys. */
+@media (max-height: 520px) {
+  .app-shell { display: block; overflow-y: auto; }
+  .phone-stage { height: auto; min-height: 100%; margin-inline: auto; }
+  .secret-orbit { --orbit-radius: 40px; height: 124px; flex: 0 0 124px; }
+  .game-panel .board {
+    --board-gap: 4px;
+    width: min(100%, 180px);
+    max-height: none;
+    aspect-ratio: 5 / 6;
+    flex: 0 0 auto;
+  }
+  .key { min-height: 44px; }
+  .game-panel.won { min-height: 300px; }
+  .victory-word { width: min(calc(100% - 28px), 280px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
